@@ -32,7 +32,7 @@ jobs:
       - name: Install Android SDK packages and accept licenses
         run: |
           set -e
-          yes | sdkmanager --licenses >/dev/null || true
+          yes / sdkmanager -- licenses
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
