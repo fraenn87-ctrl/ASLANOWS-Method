@@ -1,9 +1,7 @@
-
 name: Build ASLANOWS APK
 
 on:
-
-  push
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,35 +10,57 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Find and extract ZIP
         run: |
-          ARCHIVE=$(find . -maxdepth 1 -type f -iname '*.zip*' -print -quit)
-          echo "Found archive: $ARCHIVE"
+          set -e
+          ARCHIVE=$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)
+          echo "Found archive: ${ARCHIVE:-none}"
           test -n "$ARCHIVE"
+          mkdir -p project
           unzip -o "$ARCHIVE" -d project
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-        
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages and accept licenses
+        run: |
+          set -e
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Build APK
         run: |
-          cd project/aslanows_cloud
-          gradle --no-daemon assembleDebug
+          set -e
+          APP_DIR="project/aslanows_cloud"
+          if [ ! -d "$APP_DIR" ]; then
+            APP_DIR=$(find project -maxdepth 2 -name "build.gradle*" -exec dirname {} \; | head -n 1)
+          fi
+          echo "Using project dir: $APP_DIR"
+          cd "$APP_DIR"
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
           name: ASLANOWS-Method-APK
-          path: project/aslanows_cloud/app/build/outputs/apk/debug/app-debug.apk
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          if-no-files-found: error
