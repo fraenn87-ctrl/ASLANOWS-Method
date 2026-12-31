@@ -1,22 +1,8 @@
-
-name: Build ASLANOWS APK
-
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Extract project
-        run: unzip ASLANOWS_Method_Phone_Cloud_Build.zip -d project
-
-      - uses: actions/setup-java@v4
+run: |
+  ARCHIVE="$(find . -maxdepth 1 -type f -iname '*.zip*' | head -n 1)"
+  echo "Archive: $ARCHIVE"
+  test -n "$ARCHIVE"
+  unzip "$ARCHIVE" -d project      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
