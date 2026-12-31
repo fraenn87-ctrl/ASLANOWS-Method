@@ -1,15 +1,33 @@
-run: |
-  ARCHIVE="$(find . -maxdepth 1 -type f -iname '*.zip*' | head -n 1)"
-  echo "Archive: $ARCHIVE"
-  test -n "$ARCHIVE"
-  unzip "$ARCHIVE" -d project      - uses: actions/setup-java@v4
+
+name: Build ASLANOWS APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find and extract ZIP
+        run: |
+          ARCHIVE=$(find . -maxdepth 1 -type f -iname '*.zip*' -print -quit)
+          echo "Found archive: $ARCHIVE"
+          test -n "$ARCHIVE"
+          unzip -o "$ARCHIVE" -d project
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: android-actions/setup-android@v3
 
-      - name: Install SDK
+      - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
